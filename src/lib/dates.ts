@@ -1,3 +1,4 @@
+import { lunarToSolarExact, lunarToSolarLenient } from './lunar.ts';
 import type { Anniversary } from './types';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -46,11 +47,46 @@ export function todayYMD(): YMD {
   return { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
 }
 
+type DateFields = Pick<Anniversary, 'date' | 'repeat' | 'calendar' | 'leapMonth'>;
+
+/** 기념일을 처음 맞은 날(양력). 음력은 변환해서 돌려주고, 변환할 수 없으면 null */
+export function startSolar(a: DateFields): YMD | null {
+  const start = parseYMD(a.date);
+  return a.calendar === 'lunar' ? lunarToSolarExact(start, !!a.leapMonth) : start;
+}
+
 /**
- * 오늘(포함) 이후 가장 가까운 기념일 날짜.
+ * 오늘(포함) 이후 기념일 날짜들(양력)을 가까운 순으로 count 개.
+ * 음력 기념일은 해마다 양력 날짜가 달라서 알림을 미리 여러 번 예약할 때 쓴다.
+ */
+export function upcomingOccurrences(a: DateFields, today: YMD = todayYMD(), count = 1): { date: YMD; years: number }[] {
+  const first = startSolar(a);
+  if (!first) return [];
+  if (a.repeat === 'once') return compareYMD(first, today) >= 0 ? [{ date: first, years: 0 }] : [];
+
+  const start = parseYMD(a.date);
+  const out: { date: YMD; years: number }[] = [];
+  // 음력 연도는 양력보다 늦게 시작하므로 작년 음력부터 본다
+  for (let y = Math.max(start.y, today.y - 1); out.length < count && y <= today.y + count + 1; y++) {
+    const date =
+      a.calendar === 'lunar'
+        ? y === start.y
+          ? first
+          : lunarToSolarLenient({ y, m: start.m, d: start.d }, !!a.leapMonth)
+        : y === start.y
+          ? start
+          : occurrenceInYear(start.m, start.d, y);
+    if (date && compareYMD(date, today) >= 0) out.push({ date, years: y - start.y });
+  }
+  return out;
+}
+
+/**
+ * 오늘(포함) 이후 가장 가까운 기념일 날짜(양력).
  * 1회성 기념일이 이미 지났으면 null.
  */
-export function nextOccurrence(a: Pick<Anniversary, 'date' | 'repeat'>, today: YMD = todayYMD()): YMD | null {
+export function nextOccurrence(a: DateFields, today: YMD = todayYMD()): YMD | null {
+  if (a.calendar === 'lunar') return upcomingOccurrences(a, today, 1)[0]?.date ?? null;
   const start = parseYMD(a.date);
   if (a.repeat === 'once') {
     return compareYMD(start, today) >= 0 ? start : null;
@@ -79,8 +115,22 @@ export function dayCountSince(start: YMD, today: YMD = todayYMD()): number | nul
 }
 
 export function toUpcoming(a: Anniversary, today: YMD = todayYMD()): Upcoming {
+  // 음력은 처음 맞은 날을 양력으로 바꿔서 며칠째·지난 날짜 계산에 쓴다
+  const start = startSolar(a) ?? parseYMD(a.date);
+  if (a.calendar === 'lunar') {
+    const next = upcomingOccurrences(a, today, 1)[0];
+    if (!next) {
+      return { anniversary: a, date: start, daysLeft: daysBetween(today, start), years: 0, dayCount: dayCountSince(start, today) };
+    }
+    return {
+      anniversary: a,
+      date: next.date,
+      daysLeft: daysBetween(today, next.date),
+      years: a.repeat === 'yearly' ? next.years : 0,
+      dayCount: dayCountSince(start, today),
+    };
+  }
   const next = nextOccurrence(a, today);
-  const start = parseYMD(a.date);
   if (!next) {
     return { anniversary: a, date: start, daysLeft: daysBetween(today, start), years: 0, dayCount: dayCountSince(start, today) };
   }

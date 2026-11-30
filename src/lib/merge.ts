@@ -20,12 +20,13 @@ export type MergedAnniversary = {
 
 /**
  * 같은 기념일인지 판단하는 키.
- * 기념일명(띄어쓰기/대소문자 무시) + 반복 방식 + 날짜(매년 반복은 월-일만) 가 같으면 같은 기념일.
+ * 기념일명(띄어쓰기/대소문자 무시) + 양력/음력 + 반복 방식 + 날짜(매년 반복은 월-일만) 가 같으면 같은 기념일.
  */
-export function anniversaryKey(a: Pick<Anniversary, 'title' | 'date' | 'repeat'>): string {
+export function anniversaryKey(a: Pick<Anniversary, 'title' | 'date' | 'repeat' | 'calendar' | 'leapMonth'>): string {
   const title = a.title.replace(/\s+/g, '').toLowerCase();
   const date = a.repeat === 'yearly' ? a.date.slice(5) : a.date;
-  return `${a.repeat}|${date}|${title}`;
+  const cal = a.calendar === 'lunar' ? `lunar${a.leapMonth ? '-leap' : ''}` : 'solar';
+  return `${cal}|${a.repeat}|${date}|${title}`;
 }
 
 /** 여러 가족 그룹에 같은 기념일이 있으면 하나로 합친다 */

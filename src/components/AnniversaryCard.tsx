@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatCount, formatDate, formatDday, type Upcoming } from '../lib/dates';
+import { formatCount, formatDate, formatDday, parseYMD, type Upcoming } from '../lib/dates';
+import { formatLunar } from '../lib/lunar';
 import type { Person } from '../lib/types';
 import { lighten } from './Decor';
 import { Avatar } from './Profile';
@@ -58,6 +59,9 @@ export function AnniversaryCard({ item, familyName, familyColor = colors.primary
             <Text style={[styles.tag, { color: familyColor, borderColor: familyColor }]}>{familyName}</Text>
           ) : null}
           <Text style={[styles.tag, styles.repeatTag]}>{a.repeat === 'yearly' ? '매년' : '1회'}</Text>
+          {a.calendar === 'lunar' ? (
+            <Text style={[styles.tag, styles.lunarTag]}>{formatLunar(parseYMD(a.date), !!a.leapMonth)}</Text>
+          ) : null}
           {people.map((p) => (
             <View key={p.id} style={styles.person}>
               <Avatar emoji={p.emoji} color={p.color} size={22} />
@@ -121,5 +125,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   repeatTag: { color: colors.subtext, borderColor: '#E5DAD4' },
+  lunarTag: { color: '#8A6BC9', borderColor: '#D9CCF0' },
   person: { marginRight: 3 },
 });

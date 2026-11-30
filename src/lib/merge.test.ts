@@ -37,3 +37,9 @@ test('같은 그룹 안의 중복도 한 번만 알림', () => {
   assert.equal(merged.length, 1);
   assert.deepEqual(merged[0].groupNames, ['김씨네']);
 });
+
+test('양력과 음력은 같은 월-일이어도 다른 기념일', () => {
+  const solar = ann('a', '어머님 생신', '1954-03-20');
+  const lunar = { ...ann('b', '어머님 생신', '1954-03-20'), calendar: 'lunar' as const };
+  assert.notEqual(anniversaryKey(solar), anniversaryKey(lunar));
+});

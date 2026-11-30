@@ -5,7 +5,8 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { AnniversaryForm } from '../../components/AnniversaryForm';
 import { Avatar } from '../../components/Profile';
 import { colors, EmptyText, familyColor, useBottomSpace } from '../../components/ui';
-import { formatCount, formatDate, formatDday, parseYMD, toUpcoming } from '../../lib/dates';
+import { formatCount, formatDate, formatDday, parseYMD, startSolar, toUpcoming } from '../../lib/dates';
+import { formatLunar } from '../../lib/lunar';
 import { useGroup, useGroupCode } from '../../lib/GroupContext';
 import { deleteAnniversary, updateAnniversary } from '../../lib/group';
 
@@ -88,7 +89,14 @@ export default function AnniversaryDetailScreen() {
       </View>
 
       <View style={styles.box}>
-        <Row label="날짜" value={formatDate(parseYMD(a.date))} />
+        {a.calendar === 'lunar' ? (
+          <>
+            <Row label="날짜" value={formatLunar(parseYMD(a.date), !!a.leapMonth, true)} />
+            {startSolar(a) ? <Row label="양력으로" value={formatDate(startSolar(a)!)} /> : null}
+          </>
+        ) : (
+          <Row label="날짜" value={formatDate(parseYMD(a.date))} />
+        )}
         {u.dayCount ? <Row label="오늘로" value={`${formatCount(u.dayCount)}일째`} /> : null}
         <Row label="알림" value={a.repeat === 'yearly' ? '매년 반복' : '1회성'} />
         {people.length > 0 ? (

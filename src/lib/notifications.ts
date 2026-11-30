@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { nextOccurrence, occurrenceInYear, parseYMD, todayYMD, type YMD, ymdToDate } from './dates';
+import { nextOccurrence, occurrenceInYear, parseYMD, todayYMD, upcomingOccurrences, type YMD, ymdToDate } from './dates';
 import { type MergedAnniversary, mergeAcrossGroups } from './merge';
 import type { Anniversary, GroupData } from './types';
 
@@ -51,6 +51,14 @@ function dateTrigger(ymd: YMD): Notifications.NotificationTriggerInput | null {
 function triggersFor(a: Anniversary): Notifications.NotificationTriggerInput[] {
   const today = todayYMD();
   const start = parseYMD(a.date);
+
+  if (a.calendar === 'lunar') {
+    // 음력은 해마다 양력 날짜가 달라 매년 반복 알림으로 표현할 수 없으므로 앞으로 3번을 각각 예약
+    // (앱을 열 때마다 다시 예약하므로 계속 이어진다)
+    return upcomingOccurrences(a, today, 3)
+      .map((o) => dateTrigger(o.date))
+      .filter((t): t is Notifications.NotificationTriggerInput => !!t);
+  }
 
   if (a.repeat === 'once') {
     const t = dateTrigger(start);
@@ -108,7 +116,7 @@ async function syncNow(groups: GroupData[], force: boolean) {
   const signature = JSON.stringify({
     day: todayYMD(),
     items: merged
-      .map((m) => [m.key, m.anniversary.id, m.anniversary.date, m.anniversary.memo, m.groupNames, m.familyNames])
+      .map((m) => [m.key, m.anniversary.id, m.anniversary.date, m.anniversary.calendar ?? 'solar', m.anniversary.memo, m.groupNames, m.familyNames])
       .sort(),
   });
   if (!force) {

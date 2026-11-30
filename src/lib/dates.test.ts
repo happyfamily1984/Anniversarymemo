@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { daysBetween, formatCount, formatDday, nextOccurrence, sortUpcoming, toUpcoming, type YMD } from './dates.ts';
+import { daysBetween, formatCount, formatDday, nextOccurrence, sortUpcoming, toUpcoming, upcomingOccurrences, type YMD } from './dates.ts';
 import type { Anniversary } from './types.ts';
 
 const today: YMD = { y: 2026, m: 10, d: 20 };
@@ -67,4 +67,42 @@ test('며칠째: 기념일 당일이 1일째, 미래 날짜는 null', () => {
 test('formatCount는 천 단위 쉼표', () => {
   assert.equal(formatCount(12345), '12,345');
   assert.equal(formatCount(999), '999');
+});
+
+// ---- 음력 ----
+function lunarAnn(date: string, repeat: Anniversary['repeat'] = 'yearly', leapMonth = false): Anniversary {
+  return { ...ann(date, repeat), calendar: 'lunar', leapMonth };
+}
+
+test('음력 매년: 올해 음력 날짜를 양력으로 바꿔서 알려준다', () => {
+  // 음력 2027-01-01(설날) = 양력 2027-02-07
+  assert.deepEqual(nextOccurrence(lunarAnn('1954-01-01'), today), { y: 2027, m: 2, d: 7 });
+  // 음력 3월 15일: 2026년은 양력 5월 1일, 이미 지났으므로 2027년 음력 3월 15일
+  const u = toUpcoming(lunarAnn('1954-03-15'), today);
+  assert.equal(u.years, 73);
+  assert.ok(u.date && u.date.y === 2027);
+});
+
+test('음력: 아직 안 지난 올해 음력 날짜', () => {
+  // 음력 2026-10-15 = 양력 2026-11-23
+  assert.deepEqual(nextOccurrence(lunarAnn('1990-10-15'), today), { y: 2026, m: 11, d: 23 });
+});
+
+test('음력 30일이 없는 작은달이면 29일로', () => {
+  const occ = upcomingOccurrences(lunarAnn('1980-12-30'), today, 3);
+  assert.equal(occ.length, 3);
+  occ.forEach((o) => assert.ok(o.date));
+});
+
+test('윤달 기념일은 윤달이 없는 해에 평달로', () => {
+  // 2025년 윤6월 1일 = 양력 2025-07-25, 2026년엔 윤6월이 없으므로 평달 6월 1일
+  const occ = upcomingOccurrences(lunarAnn('2025-06-01', 'yearly', true), { y: 2026, m: 1, d: 1 }, 1);
+  assert.equal(occ[0].years, 1);
+});
+
+test('음력 1회성: 지나면 null, 며칠째는 양력 기준', () => {
+  assert.equal(nextOccurrence(lunarAnn('2026-03-15', 'once'), today), null);
+  const u = toUpcoming(lunarAnn('2026-10-15', 'once'), { y: 2026, m: 11, d: 23 });
+  assert.equal(u.daysLeft, 0);
+  assert.equal(u.dayCount, 1);
 });

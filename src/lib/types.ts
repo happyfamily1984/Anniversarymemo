@@ -1,5 +1,8 @@
 export type RepeatType = 'yearly' | 'once';
 
+/** 날짜를 어느 달력으로 입력했는지. 없으면 양력 */
+export type CalendarType = 'solar' | 'lunar';
+
 export type Family = {
   id: string;
   name: string;
@@ -14,6 +17,10 @@ export type Anniversary = {
   date: string;
   memo: string;
   repeat: RepeatType;
+  /** 음력이면 date 는 음력 날짜 */
+  calendar?: CalendarType;
+  /** 음력 윤달 여부 */
+  leapMonth?: boolean;
   /** 이 기념일에 해당하는 인물(people 문서 id) */
   personIds?: string[];
   createdByName: string;
@@ -21,7 +28,7 @@ export type Anniversary = {
   updatedAt: number;
 };
 
-export type AnniversaryInput = Pick<Anniversary, 'familyId' | 'title' | 'date' | 'memo' | 'repeat' | 'personIds'>;
+export type AnniversaryInput = Pick<Anniversary, 'familyId' | 'title' | 'date' | 'memo' | 'repeat' | 'personIds' | 'calendar' | 'leapMonth'>;
 
 export type Profile = {
   nickname: string;
